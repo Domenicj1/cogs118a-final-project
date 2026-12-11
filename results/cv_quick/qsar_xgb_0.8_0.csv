@@ -1,0 +1,2 @@
+param_learning_rate,param_max_depth,param_n_estimators,mean_train_score,mean_test_score,std_test_score
+0.3,3,50,0.9528014018170049,0.9342418918838985,0.0024561821010287825

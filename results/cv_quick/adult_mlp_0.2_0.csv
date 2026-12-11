@@ -1,0 +1,2 @@
+param_clf__alpha,param_clf__hidden_layer_sizes,mean_train_score,mean_test_score,std_test_score
+0.0001,"(64,)",0.8204961660205156,0.8050096573334954,0.015226878849320533
