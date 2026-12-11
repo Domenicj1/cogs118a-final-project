@@ -39,7 +39,9 @@ def load_eeg_eye_state() -> pd.DataFrame:
 def load_qsar_oral_toxicity() -> pd.DataFrame:
     # Not available via ucimlrepo: one headerless ";"-separated file,
     # 1024 binary fingerprint bits followed by a positive/negative label.
-    z = fetch_zip("https://archive.ics.uci.edu/static/public/508/qsar+oral+toxicity.zip")
+    z = fetch_zip(
+        "https://archive.ics.uci.edu/static/public/508/qsar+oral+toxicity.zip"
+    )
     df = pd.read_csv(z.open("qsar_oral_toxicity.csv"), sep=";", header=None)
     df.columns = [f"bit_{i}" for i in range(df.shape[1] - 1)] + ["target"]
     return df
@@ -49,7 +51,9 @@ def load_hiv1_protease() -> pd.DataFrame:
     # Not available via ucimlrepo: four overlapping "octamer,label" files
     # (746, 1625, Schilling, Impens). We pool them, drop duplicate octamers,
     # and drop octamers whose label differs across files.
-    z = fetch_zip("https://archive.ics.uci.edu/static/public/330/hiv+1+protease+cleavage.zip")
+    z = fetch_zip(
+        "https://archive.ics.uci.edu/static/public/330/hiv+1+protease+cleavage.zip"
+    )
     files = ["746Data.txt", "1625Data.txt", "schillingData.txt", "impensData.txt"]
     df = pd.concat(
         pd.read_csv(z.open(f), header=None, names=["seq", "target"]) for f in files
@@ -58,7 +62,9 @@ def load_hiv1_protease() -> pd.DataFrame:
     df = df[~df["seq"].isin(n_labels[n_labels > 1].index)]
     df = df.drop_duplicates("seq").reset_index(drop=True)
     # one categorical column per amino-acid position (p1..p8)
-    positions = pd.DataFrame(df["seq"].map(list).tolist(), columns=[f"p{i}" for i in range(1, 9)])
+    positions = pd.DataFrame(
+        df["seq"].map(list).tolist(), columns=[f"p{i}" for i in range(1, 9)]
+    )
     return pd.concat([positions, df["target"]], axis=1)
 
 
