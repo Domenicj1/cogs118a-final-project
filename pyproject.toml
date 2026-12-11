@@ -1,0 +1,15 @@
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/F = pycodestyle + pyflakes (the defaults), I = import order,
+# B = bugbear (likely bugs), UP = modern Python syntax
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["src", "datasets"]  # treat your own modules as yours
+
+[tool.pytest.ini_options]
+testpaths = ["tests"] # pytest finds tests even if you run it from src/
+pythonpath = ["."]  # so 'from src.datasets import ...' always works

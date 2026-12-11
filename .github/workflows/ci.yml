@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4              # get the repo's code
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install ruff==0.17.7          # same version as your laptop
+      - run: ruff check .
+      - run: ruff format --check .             # fails if a file isn't formatted
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip                           # reuse installed packages between runs
+      - run: pip install -r requirements.txt
+      # data/ is gitignored, so CI downloads it. Cache it so UCI isn't hit every push;
+      # the key changes only when download_data.py changes.
+      - uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: uci-data-${{ hashFiles('src/download_data.py') }}
+      - run: python src/download_data.py
+      - run: python -m pytest -q

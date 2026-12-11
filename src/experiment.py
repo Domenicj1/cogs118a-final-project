@@ -113,7 +113,7 @@ def already_done():
     if not RUNS_CSV.exists():
         return set()
     df = pd.read_csv(RUNS_CSV)
-    return set(zip(df.dataset, df.classifier, df.train_frac, df.trial))
+    return set(zip(df.dataset, df.classifier, df.train_frac, df.trial, strict=True))
 
 
 def run_one(X, y, dataset, clf_name, estimator, grid, train_frac, trial, cv_folds):
