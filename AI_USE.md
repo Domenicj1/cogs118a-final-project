@@ -1,2 +1,3 @@
 12/9: Claude (anthropic) suggested the repo structure and wrote the skeleton of download_data.py; I found the dataset IDs myself online, ran and verified the downloads
 12/10: I had to troubleshoot 2 of 4 of my dataset downloads because the UCI Ml repository doesn't offer them through the Python API; not already converted to CSV for fetch_repo(). Claude suggested more import in the download script to manually download the 2 datasets from UCI ML repo as a zip.
+12/12: I wrote datasets.py and tests/test_datasets.py; Claude wrote experiment.py and I reviewed it.
