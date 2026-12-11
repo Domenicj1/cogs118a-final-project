@@ -1,5 +1,6 @@
 """
-I wrote this python script to turn data/raw/*.csv into model-only arrays: X (float) and y in {-1,+1}.
+I wrote this python script to turn data/raw/*.csv into
+model-only arrays: X (float) and y in {-1,+1}.
 """
 
 from pathlib import Path

@@ -13,8 +13,7 @@ from pathlib import Path
 import pandas as pd
 from ucimlrepo import fetch_ucirepo
 
-ROOT = Path(__file__).resolve.parent.parent
-RAW_DIR = ROOT / "data" / "raw"
+RAW_DIR = Path("data/raw")
 
 
 def fetch_zip(url: str) -> zipfile.ZipFile:
