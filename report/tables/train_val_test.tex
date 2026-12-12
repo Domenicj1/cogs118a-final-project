@@ -1,0 +1,13 @@
+\begin{tabular}{lcccccccccccc}
+\toprule
+ & \multicolumn{3}{c}{Adult} & \multicolumn{3}{c}{QSAR} & \multicolumn{3}{c}{HIV-1} & \multicolumn{3}{c}{EEG} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}
+Classifier & Train & Val & Test & Train & Val & Test & Train & Val & Test & Train & Val & Test \\
+\midrule
+XGBoost & 0.890 & 0.863 & 0.864 & 0.986 & 0.940 & 0.941 & 0.980 & 0.934 & 0.937 & 1.000 & 0.926 & 0.935 \\
+SVM (RBF) & 0.861 & 0.845 & 0.844 & 0.998 & 0.940 & 0.943 & 0.969 & 0.937 & 0.941 & 0.937 & 0.917 & 0.916 \\
+RF & 1.000 & 0.848 & 0.848 & 0.999 & 0.941 & 0.943 & 1.000 & 0.907 & 0.902 & 1.000 & 0.911 & 0.923 \\
+MLP & 0.873 & 0.841 & 0.835 & 0.988 & 0.937 & 0.937 & 0.972 & 0.933 & 0.931 & 0.979 & 0.935 & 0.939 \\
+$k$-NN & 0.944 & 0.830 & 0.826 & 0.999 & 0.934 & 0.934 & 1.000 & 0.893 & 0.899 & 1.000 & 0.934 & 0.942 \\
+\bottomrule
+\end{tabular}

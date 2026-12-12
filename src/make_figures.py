@@ -65,13 +65,14 @@ plt.rcParams.update(
 def summary_tables(runs):
     """Mean +/- SD over the 3 trials, plus per-setting ranks (1 = best test acc)."""
     g = runs.groupby(["dataset", "classifier", "train_frac"])
-    summ = g[["train_acc", "val_acc", "test_acc"]].agg(["mean", "std"]).round(4)
+    # rank on unrounded means so near-ties are broken the same way as in the tables
+    summ = g[["train_acc", "val_acc", "test_acc"]].agg(["mean", "std"])
     summ.columns = ["_".join(c) for c in summ.columns]
     summ = summ.reset_index()
     summ["rank"] = summ.groupby(["dataset", "train_frac"])["test_acc_mean"].rank(
         ascending=False, method="min"
     )
-    summ.to_csv(RESULTS / "summary_by_partition.csv", index=False)
+    summ.round(4).to_csv(RESULTS / "summary_by_partition.csv", index=False)
 
     mean_rank = summ.groupby("classifier")["rank"].mean().reindex(CLASSIFIERS)
     overall = summ.groupby("classifier")["test_acc_mean"].mean().reindex(CLASSIFIERS)
