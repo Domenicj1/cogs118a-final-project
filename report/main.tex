@@ -309,25 +309,36 @@ data-loading tests on every push to the repository.
   \centering
   \includegraphics[width=0.78\linewidth]{fig1_rank_table.png}
   \caption{Rank of each classifier (1 = highest test accuracy) for every dataset and split,
-  in the style of \citet{caruana2006empirical}. Columns are ordered by mean rank.}
+  in the style of \citet{caruana2006empirical}. Classifiers (columns) are sorted from left
+  to right by mean rank across all 12 rows, best first.}
   \label{fig:ranks}
 \end{figure}
 
 \subsection{Comparison across classifiers}
-%% WRITE (Table 3, Figure 1). Points:
-%%  - Mean rank: XGBoost 2.25 < SVM 2.42 < RF 2.92 < MLP 3.50 < k-NN 3.92.
-%%  - Winner differs by dataset: XGBoost on Adult (every split), RF on QSAR (every split),
-%%    SVM on HIV-1 (every split), MLP/k-NN on EEG at 50/50 and 80/20.
-%%  - Compare with the paper's overall order (BST-DT > RF > BAG-DT > SVM > ANN > KNN, as shown in
-%%    lecture): boosted trees are #1 in both and k-NN is last of these five in both; the MLP sits
-%%    below SVM in both. The difference: SVM and RF swap places -- possible reasons (300 vs
-%%    1,024 trees, a small grid, 1,024-dim sparse fingerprints and one-hot sequences that suit
-%%    kernel methods).
-%%  - HIV-1: RF is 4th, ~4 points behind SVM. Idea: one-hot sequence data is sparse and close to
-%%    linearly separable (cite \citet{rognvaldsson2015hiv}, who found linear models competitive),
-%%    which suits margin-based models more than axis-aligned trees. (Check this claim against
-%%    the paper before citing it.)
-\towrite{Comparison across classifiers.}
+
+XGBoost achieved the best mean rank (2.25), followed closely by the SVM (2.42), then
+random forest (2.92), the MLP (3.50) and $k$-NN (3.92) (Table~\ref{tab:test},
+Figure~\ref{fig:ranks}). No classifier won everywhere, however: the best classifier
+depended on the dataset far more than on the split. XGBoost was the most accurate on
+Adult, random forest on QSAR and the SVM on HIV-1, each on all three splits, while on
+EEG eye state the winner changed with the split (SVM at 20/80, the MLP at 50/50 and
+$k$-NN at 80/20).
+
+This ordering broadly agrees with the original study, whose overall ranking placed
+boosted trees first, followed by random forests, bagged trees, SVMs, neural networks
+and $k$-NN~\citep{caruana2006empirical}. Boosting ranks first and $k$-NN last in both,
+and the neural network falls below the SVM in both. The main difference is that the SVM
+and random forest swap places. Plausible reasons include my smaller forests (300 trees
+rather than 1{,}024), my smaller hyperparameter grids, and datasets that suit kernel
+methods, such as the high-dimensional binary fingerprints of QSAR and the one-hot
+sequences of HIV-1.
+
+HIV-1 shows the largest gap between the two families: at the 80/20 split, random forest
+ranked fourth, almost four points below the SVM (0.902 vs.\ 0.941). One plausible
+explanation is that one-hot encoded peptide data are close to linearly separable;
+\citet{rognvaldsson2004why} showed that an earlier HIV-1 cleavage dataset is linearly
+separable. A margin-based classifier can exploit such structure directly, whereas a
+random forest must approximate an oblique boundary with many axis-aligned splits.
 
 \begin{figure}[t]
   \centering
@@ -338,16 +349,17 @@ data-loading tests on every push to the repository.
 \end{figure}
 
 \subsection{Effect of training-set size}
-%% WRITE (Figure 2). Points:
-%%  - Test accuracy rises with more training data for nearly every classifier and dataset, as the
-%%    assignment and the paper predict.
-%%  - Largest gains on EEG (e.g. RF 0.862 -> 0.923, XGBoost 0.874 -> 0.935).
-%%  - Flat curves: Adult for RF and k-NN (already saturated at 2,000 examples).
-%%  - The SVM is the exception on EEG: it barely improves (0.904 -> 0.916). Two possible reasons:
-%%    its best setting sits on the edge of the grid (Section 4.4), and the EEG channels contain
-%%    extreme outliers (e.g. AF4 max 715,897 vs. a median of ~4,355), which distort
-%%    StandardScaler's mean and SD and therefore the RBF kernel's distances. Trees are immune.
-\towrite{Effect of training-set size.}
+
+For nearly all 20 dataset--classifier pairs, test accuracy rose as the training share
+grew from 20\% to 80\% (Figure~\ref{fig:learning}), as both the assignment and the
+original study lead one to expect. The largest gains came on EEG eye state: random
+forest improved from 0.862 to 0.923 and XGBoost from 0.874 to 0.935. On Adult, by
+contrast, random forest (0.846 to 0.848) and $k$-NN (0.828 to 0.826) stayed flat,
+which suggests that these models had already saturated with the 2{,}000 training
+samples of the 20/80 split. The clearest exception was the SVM on EEG eye state, which
+gained only 1.1 points (0.905 to 0.916). Two likely causes are that its best setting
+lies on the edge of the grid (Section~\ref{sec:hyper}) and that a few extreme EEG
+outliers distort the feature scaling it depends on (Section~\ref{sec:limitations}).
 
 \begin{table}[t]
   \caption{Train, validation (mean 5-fold CV) and test accuracy at the 80/20 split, mean over
@@ -368,14 +380,19 @@ data-loading tests on every push to the repository.
 \end{figure}
 
 \subsection{Overfitting and the train--validation--test gap}
-%% WRITE (Table 4, Figure 3). Points:
-%%  - RF and 1-NN reach ~100% training accuracy by construction (fully grown trees; each point
-%%    is its own nearest neighbor), yet still generalize well -- training accuracy alone says
-%%    little about these models.
-%%  - Validation accuracy tracks test accuracy closely (usually within 0.01), so 5-fold CV gave
-%%    reliable model selection.
-%%  - The assignment's sanity check (can you push train accuracy high?) passes for every model.
-\towrite{Overfitting discussion.}
+
+Two classifiers fit their training data almost perfectly while still generalizing well
+(Table~\ref{tab:tvt}, Figure~\ref{fig:gap}). Random forest reached a training accuracy
+of at least 0.999 on every dataset, because its trees are grown until their leaves are
+pure. $k$-NN reached 0.999--1.000 whenever cross-validation selected distance weighting
+or $k = 1$, since each training point is then decided by itself, at distance zero. For these
+models, training accuracy says little about test performance. Validation accuracy, in
+contrast, tracked test accuracy closely, typically within 0.01 (the largest gap was
+random forest on EEG eye state, 0.911 vs.\ 0.923), so 5-fold cross-validation was a
+reliable guide for model selection. The assignment's sanity check also passed: for
+every classifier, some grid setting reached a training accuracy of at least 0.94 on
+every dataset, with one exception, the MLP on Adult (at most 0.88), where early stopping
+likely halts training before the network can fit the data closely.
 
 \begin{figure}[t]
   \centering
@@ -387,17 +404,24 @@ data-loading tests on every push to the repository.
 \end{figure}
 
 \subsection{Hyperparameter sensitivity}
-%% WRITE (Figure 4, Figure 5). Points:
-%%  - The kernel SVM is very sensitive to (C, gamma): on EEG validation accuracy ranges from
-%%    0.552 (= baseline) to 0.917 across the grid; on HIV-1 gamma = 0.1 collapses to ~0.83
-%%    (= predicting the majority class). Matches the assignment's note that kernel SVMs are
-%%    hyperparameter-sensitive.
-%%  - Several optima lie on the grid boundary (Adult and HIV-1: gamma = 0.001, the smallest value;
-%%    EEG: C = 100, the largest), so a wider grid might do better -- an honest limitation.
-%%  - k-NN (Figure 5): on Adult, QSAR and HIV-1 the classic bias-variance shape appears
-%%    (k = 1 overfits; validation peaks at moderate k). On EEG, validation accuracy is HIGHEST at
-%%    k = 1 and falls monotonically -- leads into Section 5.
-\towrite{Hyperparameter sensitivity.}
+\label{sec:hyper}
+The RBF SVM was highly sensitive to its hyperparameters (Figure~\ref{fig:svm}). On EEG
+eye state, validation accuracy across the $C \times \gamma$ grid ranged from 0.55, the
+majority-class baseline, to 0.92; on HIV-1, the largest kernel width ($\gamma = 0.1$)
+collapsed to about 0.83, again no better than always predicting the majority class.
+This matches the assignment's observation that kernel SVMs are sensitive to their
+hyperparameters. Several selected settings also lie on the boundary of the grid: the
+smallest $\gamma$ (0.001) for Adult and HIV-1, and both the largest $C$ (100) and the
+largest $\gamma$ (0.1) for EEG eye state. A wider grid might therefore improve the SVM
+further, which is a limitation of this study.
+
+$k$-NN shows a different pattern (Figure~\ref{fig:knn}). On Adult, QSAR and HIV-1,
+validation accuracy follows the classic bias--variance shape: $k = 1$ overfits, and
+validation accuracy peaks at a moderate $k$. On EEG eye state, however, validation
+accuracy is highest at $k = 1$ and decreases steadily as $k$ grows. A single nearest
+neighbor should not be the best predictor of eye state, which suggests that something
+other than genuine generalization is driving these results; Section~\ref{sec:discussion}
+examines the cause.
 
 \begin{figure}[t]
   \centering
