@@ -81,25 +81,50 @@
 \section{Data and problem description}
 \label{sec:data}
 
-%% WRITE (1 paragraph per dataset, 3-4 sentences each): what one example is, what the label
-%% means, why the domain matters, and how you binarized it. Details to use:
-%%  - QSAR oral toxicity: 8,992 chemicals, 1,024-bit binary molecular fingerprints; positive =
-%%    very toxic (741, 8.2%). Cite \citet{ballabio2019qsar}.
-%%  - HIV-1 protease: 8-residue peptides (octamers); positive = cleaved at the central bond.
-%%    Pooled 4 source files, removed octamers with conflicting labels, deduplicated:
-%%    5,830 examples, 991 cleaved (17.0%) -- matching the count reported in prior work.
-%%    One-hot encoded 8 positions x 20 amino acids = 160 binary features.
-%%    Cite \citet{rognvaldsson2015hiv}.
-%%  - EEG eye state: 14,980 samples, 14 Emotiv EEG channels, one continuous 117 s recording;
-%%    positive = eyes closed (44.8%). Cite \citet{roesler2013eeg}. Mention the samples are
-%%    time-ordered (important later).
-%%  - Adult: census income; positive = income > $50K (24%). Test-file labels end in "." and were
-%%    normalized; 1,221 rows with missing values dropped (48,842 -> 47,621); categorical columns
-%%    one-hot encoded -> 108 features. Cite \citet{becker1996adult}.
-%%  - Preprocessing common to all: labels mapped to {-1,+1}; Adult and EEG randomly subsampled to
-%%    10,000 rows (seeded) to keep kernel-SVM and MLP tuning tractable, following the original
-%%    study's use of 5,000 training cases. Features are standardized inside the CV pipeline only.
-\towrite{Dataset paragraphs.}
+I compared the five classifiers on four binary classification datasets from the UCI
+Machine Learning Repository: three from domains where machine learning is increasingly
+applied (drug discovery, protein biology and neurotechnology), and Adult, a census
+dataset that the original study also used, as an anchor for comparison. I chose the first three
+datasets from the UCI ML repo because of my strong interest in production applications of Machine Learning
+to the Drug and Pharmaceutical, Biotechnology, and Neurotechnology industries. I reckoned this project
+provided a good opportunity to familiarize with all three domains, and I was delightedly correct.
+Table~\ref{tab:datasets} summarizes them after preprocessing.
+
+\paragraph{QSAR oral toxicity.} Each of the 8{,}992 samples is a chemical compound
+described by a 1{,}024-bit binary molecular fingerprint, in which each bit records the
+presence or absence of a structural feature~\citep{ballabio2019qsar}. The positive class
+is ``very toxic'' (741 compounds, 8.2\%). Predicting toxicity from structure is a
+standard early filter in drug discovery, and the strong class imbalance makes this the
+hardest dataset to evaluate with accuracy alone (Section~\ref{sec:discussion}).
+
+\paragraph{HIV-1 protease cleavage.} Each sample is an octamer, a sequence of eight amino
+acids, labeled by whether the HIV-1 protease cleaves it at the central bond, between
+the fourth and fifth residues~\citep{rognvaldsson2015hiv}. Predicting cleavage sites
+informs the design of protease inhibitors, a major class of HIV drugs. The data come as
+four overlapping source files; I pooled them, removed octamers that carry conflicting
+labels in different files, and kept one copy of each remaining octamer, leaving 5{,}830
+samples of which 991 (17.0\%) are cleaved. I one-hot encoded each of the eight positions
+over the 20 amino acids, giving 160 binary features.
+
+\paragraph{EEG eye state.} Each of the 14{,}980 samples is a single time point of a
+14-channel electroencephalography (EEG) recording from an Emotiv headset, labeled by
+whether the subject's eyes were closed (44.8\% of samples)~\citep{roesler2013eeg}. All
+samples come from one continuous 117-second recording and are stored in time order, so
+consecutive samples are nearly identical. This matters for how the data are split
+(Section~\ref{sec:discussion}).
+
+\paragraph{Adult.} Each sample is a person described by census attributes such as age,
+education, occupation and weekly working hours; the positive class is an annual income
+above \$50K (24\% of samples)~\citep{becker1996adult}. The labels in the original test
+file end with a period (``\texttt{>50K.}''), so I normalized them to match the training
+file. I dropped the 1{,}221 rows with missing values (48{,}842 to 47{,}621) and one-hot
+encoded the categorical attributes, giving 108 features.
+
+\paragraph{Common preprocessing.} For every dataset I encoded the classes as $-1$
+(negative) and $+1$ (positive). To keep tuning the kernel-SVM and the MLP tractable, I
+randomly subsampled Adult and EEG eye state to 10{,}000 rows with a fixed seed for reproducibility, 
+following the original study's practice of training on 5{,}000 cases per problem. Features were
+standardized only inside the cross-validation pipeline (Section~\ref{sec:methods}).
 
 \begin{table}[t]
   \caption{Datasets after preprocessing. ``Pos.'' is the positive-class rate, which equals the
@@ -127,16 +152,7 @@
 \label{sec:methods}
 
 \subsection{Classifiers}
-%% WRITE (1-2 sentences per classifier: the idea + the hyperparameters you tuned and why):
-%%  - Random forest \citep{breiman2001random}: bagged, decorrelated trees; tuned max_features.
-%%  - XGBoost \citep{chen2016xgboost}: gradient-boosted trees; tuned #trees, depth, learning rate.
-%%  - SVM with RBF kernel \citep{cortes1995support}: max-margin; C (soft-margin penalty) and
-%%    gamma (kernel width) -- connect to the hinge loss / kernel trick from lecture.
-%%  - k-NN \citep{cover1967nearest}: k and uniform vs. distance weighting.
-%%  - MLP: 1-3 hidden layers (the assignment notes deeper nets may be needed), L2 strength alpha,
-%%    early stopping.
-%%  - All from scikit-learn \citep{pedregosa2011scikit} except XGBoost. SVM, k-NN and MLP are
-%%    preceded by a StandardScaler; trees are scale-invariant.
+
 I compared the classification performance of five supervised learning methods,
 two of which are modern ensembles of decision trees. For all methods, I generically 
 set up the CV grid once for them all, and used the same grid for every dataset to make fair comparisons.
@@ -237,15 +253,7 @@ so they received the raw features.
 \end{table}
 
 \subsection{Experimental protocol}
-%% WRITE (1 paragraph, precise -- this is worth 50 of the 100 points):
-%%  For every dataset x classifier: 3 partitions (20/80, 50/50, 80/20 train/test) x 3 trials.
-%%  Each trial: stratified random split (seed = trial) -> 5-fold stratified CV grid search on the
-%%  training split only, selecting by mean validation accuracy -> refit best setting on the whole
-%%  training split -> report train, validation (CV) and test accuracy. Means over the 3 trials.
-%%  Total 5 x 4 x 3 x 3 = 180 tuned runs. Rank = position by mean test accuracy within each
-%%  dataset x partition (1 = best), averaged over the 12 settings, as in the original study.
-%%  Scaling inside the pipeline prevents test statistics leaking into training.
-%%  Reproducibility: code, pinned requirements, seeds and CI are in the repository.
+
 For every dataset, classifier and train/test partition (20/80, 50/50 and 80/20), I ran
 three trials, each consisting of the following steps:
 \begin{enumerate}
