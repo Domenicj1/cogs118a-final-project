@@ -6,3 +6,12 @@ __pycache__/
 .DS_Store
 data/
 .vscode/
+results/*_quick*
+results/cv_quick/
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.fdb_latexmk
+report/*.fls
+report/*.log
+report/*.out

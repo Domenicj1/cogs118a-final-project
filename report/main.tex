@@ -137,7 +137,85 @@
 %%    early stopping.
 %%  - All from scikit-learn \citep{pedregosa2011scikit} except XGBoost. SVM, k-NN and MLP are
 %%    preceded by a StandardScaler; trees are scale-invariant.
-\towrite{Classifier descriptions.}
+I compared the classification performance of five supervised learning methods,
+two of which are modern ensembles of decision trees. For all methods, I generically 
+set up the CV grid once for them all, and used the same grid for every dataset to make fair comparisons.
+
+Random forests~\citep{breiman2001random} reduce the variance of a single decision
+tree by aggregating the votes of many trees, each trained in parallel on a
+bootstrap sample of the training data. I used 300 trees and tuned
+\texttt{max\_features}, the number of randomly chosen features each split may
+consider ($\sqrt{d}$, $\log_2 d$, $0.2d$ or $0.5d$ for $d$ input features;
+Table~\ref{tab:grids}). Restricting the features per split decorrelates the trees,
+which is what makes averaging them effective, and more generalizable than a single decision tree.
+
+I also used XGBoost (``extreme gradient boosting'')~\citep{chen2016xgboost},
+another ensemble that uses decision trees as base learners. Instead of averaging
+independent trees, boosting reduces the bias of the model by adding trees in
+sequence: the $i$th tree is fit to the errors (the gradient of the loss) of the
+ensemble built from the first $i-1$ trees, and the final prediction is the sum of
+all trees' outputs, each scaled down by the learning rate. Compared to a Random Forest, this 
+method can run the risk of reducing model bias to the point of overfitting. I tuned three
+hyperparameters (Table~\ref{tab:grids}): the number of total trees ($B$), the learning rate ($\eta$)---which shrinks each tree's contribution and acts as
+regularization---and the maximum depth of each of the $B$ trees. Because more trees increase the ensemble's capacity (or ``flexibility''), the
+number of trees ($B$) and the learning rate ($\eta$) must be tuned together to avoid overfitting the training data.
+
+I used a support vector machine (SVM)~\citep{cortes1995support}, which finds the
+separating hyperplane with the widest margin between the two classes, with a radial
+basis function (RBF) kernel,
+$K(\mathbf{x}, \mathbf{x}') = \exp\!\left(-\gamma \lVert \mathbf{x} - \mathbf{x}' \rVert^2\right)$.
+The kernel implicitly maps the inputs into a higher-dimensional feature space, so a
+linear boundary in that higher space corresponds to a nonlinear boundary in the original
+input space. I tuned two hyperparameters (Table~\ref{tab:grids}). The soft-margin
+penalty $C$ weights the hinge loss on training errors against the regularization term
+$\tfrac{1}{2}\lVert \mathbf{w} \rVert^2$: a large $C$ prioritizes classifying every
+training point correctly at the cost of a narrower margin, while a small $C$
+tolerates some errors in exchange for a wider, more regularized margin. The kernel
+width $\gamma$ controls how quickly the similarity between two samples decreases as the
+Euclidean distance between them grows. A large $\gamma$ lets each training point
+influence only its immediate neighborhood, producing a flexible boundary that can
+overfit; a small $\gamma$ produces a smoother, nearly linear boundary.
+
+I also used $k$-nearest neighbors ($k$-NN)~\citep{cover1967nearest}, a simple
+non-parametric model that predicts the label of a query sample $\mathbf{x}$ by a
+majority vote of the $k$ training samples nearest to it, where ``nearest'' is again
+measured by Euclidean distance. I tuned $k$, the number of neighbors that vote, and
+the vote weighting: either a uniform vote or votes weighted by inverse distance, so
+that closer neighbors count more (Table~\ref{tab:grids}). For the binary QSAR
+fingerprints and the one-hot HIV-1 sequences, the squared Euclidean distance between
+two 0/1 vectors equals the number of positions in which they differ (the Hamming
+distance), which is a natural similarity for molecular fingerprints and sequences.
+Because standardization rescales each bit by its standard deviation, rare bits
+receive more weight in this distance.
+
+The last supervised learning method I compared is a multilayer perceptron (MLP), a
+feed-forward artificial neural network that learns nonlinear relationships in the
+data by applying nonlinear activation functions (ReLU) in its hidden layers and the
+logistic (sigmoid) function in its output layer to produce a class probability from
+the input feature vector. The project guidelines note that more hidden layers (e.g.,
+three) may be necessary for good classification on some datasets, so my grid of
+architectures goes up to three hidden layers. I tuned two hyperparameters
+(Table~\ref{tab:grids}): (1) the hidden-layer sizes, from one layer of 64 units to
+three layers of 128, 128 and 64 units; and (2) $\alpha$, the strength of the L2
+penalty that shrinks the network's weights to prevent overfitting. Early stopping
+was always enabled rather than tuned (\texttt{early\_stopping=True}): it sets aside
+a fraction of the training data and stops training once the validation score stops
+improving, which also guards against overfitting.
+
+SVM and $k$-NN compare samples by Euclidean distance, so without rescaling the
+feature with the largest range dominates the distance. My datasets make this a
+real concern: Adult mixes 0/1 one-hot columns with raw ages and income amounts, and
+some EEG eye state channels contain extreme outliers (one channel reaches about
+$716{,}000$ against a median of about $4{,}400$, in raw units). The MLP is also sensitive to
+feature scale, because gradient-based training converges far better when inputs are
+on similar scales. I therefore standardized the features for these three methods
+with scikit-learn's \texttt{StandardScaler}~\citep{pedregosa2011scikit} inside a
+\texttt{Pipeline}, so that the scaler is refit on the training folds of every
+cross-validation split and never sees validation or test data. Standardization does
+not fully neutralize outliers, however, since the mean and standard deviation are
+themselves distorted by extreme values (Section~\ref{sec:limitations}). The two tree
+ensembles split on feature thresholds, which are unaffected by monotonic rescaling,
+so they received the raw features.
 
 \begin{table}[t]
   \caption{Hyperparameter grids searched with 5-fold cross-validation. Values not listed are
@@ -168,7 +246,40 @@
 %%  dataset x partition (1 = best), averaged over the 12 settings, as in the original study.
 %%  Scaling inside the pipeline prevents test statistics leaking into training.
 %%  Reproducibility: code, pinned requirements, seeds and CI are in the repository.
-\towrite{Protocol paragraph.}
+For every dataset, classifier and train/test partition (20/80, 50/50 and 80/20), I ran
+three trials, each consisting of the following steps:
+\begin{enumerate}
+  \item \textbf{Split.} I split the samples into training and test sets with a stratified
+  random split, which keeps the proportion of positive and negative samples the same in
+  both sets; this matters most for QSAR, where only 8.2\% of samples are positive. The
+  random seed is the trial number, so every split is reproducible.
+  \item \textbf{Tune.} Using the training set only, I ran an exhaustive grid search over
+  the hyperparameters in Table~\ref{tab:grids} with 5-fold stratified cross-validation
+  (shuffled with the same seed), using scikit-learn's
+  \texttt{GridSearchCV}~\citep{pedregosa2011scikit}, and selected the setting with the
+  highest mean validation accuracy. Feature scaling, where used, was fit only on the
+  training folds (Section~\ref{sec:methods}).
+  \item \textbf{Refit and evaluate.} I refit the selected setting on the whole training
+  set and recorded three accuracies: \emph{train} accuracy (the refit model on the full
+  training set), \emph{validation} accuracy (the mean 5-fold cross-validation accuracy
+  of the selected setting) and \emph{test} accuracy (on the held-out test set). I also
+  recorded the majority-class baseline, the accuracy of always predicting the more
+  common class.
+\end{enumerate}
+
+I averaged each accuracy over the three trials. To compare classifiers, I followed the
+original study: for each of the 12 dataset--partition settings, I ranked the five
+classifiers by mean test accuracy (1 = best), then averaged each classifier's rank over
+the 12 settings. In total, the benchmark comprises $4 \times 5 \times 3 \times 3 = 180$
+tuned runs. Because each run cross-validates every grid setting (48 settings across the
+five classifiers), this amounts to $8{,}820$ model fits, which ran in about 66 minutes on
+a single laptop.
+
+\paragraph{Reproducibility.} The code, results and this report are available at
+\url{https://github.com/Domenicj1/cogs118a-final-project}. Package versions are pinned in
+\texttt{requirements.txt}, a script re-downloads every dataset from the UCI repository,
+the trial number seeds every split, and continuous integration runs the linter and the
+data-loading tests on every push to the repository.
 
 % ---------------------------------------------------------------------------------------------
 \section{Experiments and results}
@@ -316,13 +427,34 @@
 \towrite{Class imbalance discussion.}
 
 \subsection{Limitations}
+\label{sec:limitations}
 %% WRITE (bulleted list is fine):
 %%  - Small grids; several SVM optima on the boundary.
 %%  - Only accuracy, unlike the paper's 8 metrics.
 %%  - 3 trials -> small error bars are themselves noisy; no significance tests.
 %%  - Subsampling Adult and EEG to 10,000 rows; 300 trees instead of 1,024.
 %%  - Random splits on time-series EEG (Section 5.1).
-\towrite{Limitations.}
+\paragraph{Outliers and feature scaling.}
+Standardization assumes that the mean and standard deviation describe a feature's
+typical spread, but both are sensitive to extreme values. In the EEG Eye State dataset,
+only 3 of the 14{,}980 samples contain readings above $10{,}000$, and one of them
+falls in the 10{,}000-sample subset used here. That single sample is enough to
+distort two of the 14 channels: on channel AF4, the standard deviation of the subset
+is about $7{,}100$, while its interquartile range is only about $31$. After
+standardization, the ordinary fluctuations of AF4 therefore span less than
+$0.01$ standard deviations, so the channel contributes almost nothing to the
+Euclidean distances used by the SVM and $k$-NN. This likely contributes to the SVM's
+small gain from additional training data on EEG (from $0.905$ to $0.916$ test
+accuracy; Table~\ref{tab:test}), although I did not test it directly. A more robust
+alternative is scikit-learn's \texttt{RobustScaler}, which centers each feature on
+its median and scales it by its interquartile range, so a handful of extreme values
+barely affects the result; removing or flitering artifact samples before training,
+which is standard practice in EEG preprocessing, would be another option.
+
+\towrite{Remaining limitations (bullets are fine): small grids with several SVM optima on the
+boundary; accuracy as the only metric; only 3 trials and no significance tests; subsampling
+Adult and EEG to 10,000 rows and using 300 trees instead of 1,024; random splits on
+time-series EEG (Section~\ref{sec:discussion}).}
 
 % ---------------------------------------------------------------------------------------------
 \section{Conclusion}
