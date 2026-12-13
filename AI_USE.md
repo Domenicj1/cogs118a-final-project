@@ -16,10 +16,10 @@ The COGS 118A final project guidelines allow AI coding assistants for the implem
 | `tests/test_datasets.py` | Claude's design, added and run by me | Checks the loader contract for every dataset |
 | `pyproject.toml` (ruff, pytest) and `.github/workflows/ci.yml` | Claude's configuration, set up by me | I created the files, pushed them, and fixed the path bug in `download_data.py` |
 | `src/experiment.py` (CV grid-search runner, hyperparameter grids) | Me, from Claude's skeleton | I reviewed it line by line against the Python and scikit-learn docs before committing, and ran it |
+| `notebooks/01_eda.ipynb` (exploratory data analysis) | Claude, at my request | Written after the report, for my learning; it measures the EEG leakage directly (random vs. time-blocked splits) |
 | Full benchmark run (180 tuned runs) | Me | Run on my laptop; results in `results/` |
 | `src/make_figures.py`, `src/make_tables.py` | Claude | Generate every figure and table in the report from `results/` |
 | `report/main.tex` skeleton, tables, captions, `references.bib` | Claude | Section structure and per-section notes. Claude added two references (Rögnvaldsson & You 2004; Wolpert 1996) after checking their details; I checked each reference against its source | |
-
 
 - **Use of AI tools section:** written by me, summarizing this file.
 

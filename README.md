@@ -46,6 +46,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
 python src/download_data.py      # fetch the four UCI datasets into data/raw/
+                                 #   then explore them in notebooks/01_eda.ipynb
 python -m pytest -q              # check that every loader meets its contract
 python src/experiment.py         # full benchmark: 180 tuned runs (~66 min on a laptop)
                                  #   add --quick for a ~1 min smoke test
@@ -66,6 +67,8 @@ src/
   experiment.py      stratified splits, 5-fold CV grid search, refit, scoring
   make_figures.py    figures for the report
   make_tables.py     LaTeX tables for the report
+notebooks/
+  01_eda.ipynb       exploratory data analysis of all four datasets
 tests/               loader tests (run in CI)
 results/             runs.csv (one row per tuned run) and cv/ (every CV grid)
 figures/             generated figures
