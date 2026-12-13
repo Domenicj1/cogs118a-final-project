@@ -75,7 +75,29 @@
 %%      (i) benchmark of 5 classifiers x 4 datasets (180 tuned runs),
 %%      (ii) analysis of rank, data size and hyperparameter sensitivity,
 %%      (iii) a case study of leakage in time-series EEG data under random splitting.
-\towrite{Introduction.}
+Learning theory does not tell us which classifier will perform best on a given problem;
+the ``no free lunch'' theorems show that no learning algorithm is better than another
+when averaged over all possible problems~\citep{wolpert1996lack}. Practitioners therefore
+rely on empirical comparisons. The most influential of these,
+\citet{caruana2006empirical}, compared ten learning algorithms on eleven binary
+classification problems using eight performance metrics, and found that boosted trees,
+random forests and bagged trees ranked best overall. A follow-up study extended the
+comparison to high-dimensional data~\citep{caruana2008empirical}.
+
+In this project I replicate their protocol at a smaller scale. Instead of reusing their
+datasets, I chose three from domains that I want to work in, and that differ in size,
+dimensionality and class balance: drug discovery, protein biology and neurotechnology.
+I added Adult, a census income dataset that the original study also used, as an anchor
+for comparing my results with theirs. My contributions are:
+\begin{itemize}
+  \item a benchmark of five classifiers on four datasets across three train/test splits,
+  comprising 180 cross-validated runs;
+  \item an analysis of classifier rankings, the effect of training-set size and
+  sensitivity to hyperparameters; and
+  \item a case study of data leakage in time-series electroencephalography (EEG) data
+  under random splitting, together with a discussion of what accuracy hides on an
+  imbalanced toxicity dataset.
+\end{itemize}
 
 % ---------------------------------------------------------------------------------------------
 \section{Data and problem description}
@@ -436,38 +458,47 @@ examines the cause.
 \label{sec:discussion}
 
 \subsection{Temporal leakage in EEG eye state}
-%% WRITE (the "new" contribution -- 1-2 paragraphs):
-%%  - All 14,980 samples come from one continuous 117 s recording (128 samples/s). Neighboring
-%%    samples are nearly identical and share a label: the eye state changes only 23 times in the
-%%    whole recording.
-%%  - A random split puts each test sample's temporal neighbors in the training set, so 1-NN can
-%%    "look up" the answer. Evidence: k = 1 is optimal and k-NN ranks #1 at 80/20.
-%%  - Consequence: the reported EEG accuracies overestimate how well these models would decode
-%%    eye state from a NEW recording or a new person -- the question a real BCI must answer.
-%%  - Fix: time-blocked splits (train on the first part of the recording, test on the last), or
-%%    subject-wise splits when there are multiple people.
-%%  - [If you run the optional blocked-split experiment, report its numbers here.]
-Regarding the 'leakage' for the EEG eye state dataset: all 14,980 samples come from one continuous 117 second recording session (128 samples/second).
-Therefore neighboring samples are nearly identical and share a outcome label: the eye state changes only 23 times in the whole recording.
-A random split puts each test sample's temporal neighbors in the training set, so 1-NN can "look-up" the answer.
+
+The $k$-NN results on EEG eye state (Section~\ref{sec:hyper}) point to a flaw in how
+these data are evaluated rather than to a strength of $k$-NN. All 14{,}980 samples come
+from one continuous 117-second recording at 128 samples per second, and the eye state
+changes only 23 times in the whole recording. Consecutive samples are therefore nearly
+identical and almost always share a label. A random split scatters these near-duplicates
+across the training and test sets, so nearly every test sample has a neighbor in time
+sitting in the training set, and a 1-nearest-neighbor classifier can effectively look up
+its answer. The evidence is consistent with this: cross-validation selected $k = 1$ in two
+of the three trials at the 80/20 split, validation accuracy fell steadily as $k$ grew
+(Figure~\ref{fig:knn}), and $k$-NN ranked first on EEG at 80/20 despite ranking last
+overall.
+
+This form of data leakage affects every classifier on this dataset, not only $k$-NN,
+whose reliance on single neighbors simply makes it the most visible. The reported EEG
+accuracies therefore overestimate how well these models would decode eye state from a
+new recording or a new person, which is the question a real brain--computer interface
+must answer. A more honest evaluation would use time-blocked splits, training on the
+earlier part of the recording and testing on the later part, or subject-wise splits
+when recordings from several people are available. Running the blocked-split experiment
+to measure how much accuracy each classifier loses is a natural next step.
 
 \subsection{Accuracy under class imbalance}
-%% WRITE (1 paragraph):
-%%  - On QSAR, predicting "not toxic" for every chemical scores 0.918. The best model (RF, 0.943)
-%%    beats this by only 2.5 points; the five classifiers span just 0.934-0.943.
-%%  - Accuracy hides what matters in toxicity screening: catching the toxic minority. A useful
-%%    model needs recall on the positive class, or a metric like ROC-AUC / balanced accuracy.
-%%  - Future work: class weights, threshold tuning, precision-recall reporting.
-\towrite{Class imbalance discussion.}
+
+Accuracy can be misleading when one class dominates. QSAR oral toxicity is the most
+imbalanced dataset: only 8.2\% of compounds are toxic, so predicting ``not toxic'' for
+every compound already achieves an accuracy of 0.918. Random forest was the best
+classifier on QSAR at every split, yet its 80/20 accuracy of 0.943 beats this baseline
+by only 2.5 points, and the five classifiers span just 0.934 to 0.943. Accuracy also
+hides what matters most in toxicity screening, namely catching the toxic minority. An
+accuracy of 0.943 leaves an error rate of 0.057, which is compatible with a recall on
+the toxic class as low as $1 - 0.057/0.082 \approx 0.30$; that is, a model could miss
+up to 70\% of toxic compounds and still report this accuracy. Since I measured accuracy
+only, I cannot tell where in that range the models fall. A useful screening model should
+instead be evaluated by its recall and precision on the positive class, or by metrics
+such as ROC-AUC or balanced accuracy, and could be improved with class weights or a
+tuned decision threshold.
 
 \subsection{Limitations}
 \label{sec:limitations}
-%% WRITE (bulleted list is fine):
-%%  - Small grids; several SVM optima on the boundary.
-%%  - Only accuracy, unlike the paper's 8 metrics.
-%%  - 3 trials -> small error bars are themselves noisy; no significance tests.
-%%  - Subsampling Adult and EEG to 10,000 rows; 300 trees instead of 1,024.
-%%  - Random splits on time-series EEG (Section 5.1).
+
 \paragraph{Outliers and feature scaling.}
 Standardization assumes that the mean and standard deviation describe a feature's
 typical spread, but both are sensitive to extreme values. In the EEG Eye State dataset,
@@ -482,20 +513,41 @@ small gain from additional training data on EEG (from $0.905$ to $0.916$ test
 accuracy; Table~\ref{tab:test}), although I did not test it directly. A more robust
 alternative is scikit-learn's \texttt{RobustScaler}, which centers each feature on
 its median and scales it by its interquartile range, so a handful of extreme values
-barely affects the result; removing or flitering artifact samples before training,
+barely affects the result; removing or filtering artifact samples before training,
 which is standard practice in EEG preprocessing, would be another option.
 
-\towrite{Remaining limitations (bullets are fine): small grids with several SVM optima on the
-boundary; accuracy as the only metric; only 3 trials and no significance tests; subsampling
-Adult and EEG to 10,000 rows and using 300 trees instead of 1,024; random splits on
-time-series EEG (Section~\ref{sec:discussion}).}
+\paragraph{Other limitations.}
+\begin{itemize}
+  \item \textbf{Small hyperparameter grids.} Several selected SVM settings lie on the
+  grid boundary (Section~\ref{sec:hyper}), so wider grids might improve the SVM.
+  \item \textbf{One metric.} I evaluated accuracy only, whereas the original study used
+  eight metrics; Section~\ref{sec:discussion} shows what accuracy hides on QSAR.
+  \item \textbf{Few trials and no significance tests.} Three trials per setting give
+  noisy standard deviations, and many differences between classifiers are within one
+  standard deviation, so close rankings should not be over-interpreted.
+  \item \textbf{Reduced scale.} I subsampled Adult and EEG eye state to 10{,}000 rows and
+  used 300 trees per forest rather than the original study's 1{,}024.
+  \item \textbf{Random splits on time-series data.} As discussed above, random splits
+  inflate the EEG eye state accuracies.
+\end{itemize}
 
 % ---------------------------------------------------------------------------------------------
 \section{Conclusion}
 %% WRITE (1 paragraph): restate the ranking, "no single best classifier", the data-size trend,
 %% and the two domain lessons (leakage in neural time series; accuracy under imbalance in drug
 %% toxicity). One sentence on what you'd do next.
-\towrite{Conclusion.}
+
+Across four datasets, five classifiers and three train/test splits, XGBoost achieved the
+best mean rank, followed closely by the RBF SVM, which broadly agrees with the ranking
+of \citet{caruana2006empirical}. No classifier won everywhere: the best choice depended
+mainly on the dataset, and test accuracy generally rose with the share of data used for
+training. Two lessons are specific to the domains I studied. On EEG eye state, randomly
+splitting a single time-ordered recording leaks information between training and test
+sets and inflates every classifier's accuracy. On QSAR oral toxicity, a high accuracy
+can conceal poor detection of the rare toxic compounds that a screening model exists to
+find. In future work I would evaluate EEG with time-blocked splits, report
+class-sensitive metrics such as recall and ROC-AUC, use robust feature scaling and
+search wider hyperparameter grids.
 
 % ---------------------------------------------------------------------------------------------
 \section*{Bonus points}
