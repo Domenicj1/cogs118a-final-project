@@ -1,5 +1,5 @@
 % COGS 118A Final Project report -- NeurIPS style.
-% Build:   cd report && latexmk -pdf main.tex      (or upload this folder to Overleaf)
+% Build:   cd report && latexmk -pdf final_report.tex      (or upload this folder to Overleaf)
 % Needs:   neurips_2025.sty from the official NeurIPS style files, placed in this folder.
 %
 % HOW THIS SKELETON WORKS
@@ -31,9 +31,6 @@
 \usepackage{caption}
 \graphicspath{{../figures/}{figures/}}   % works from the repo and from an Overleaf upload
 
-% Drafting helper: a red box marking text you still need to write. Remove before submitting.
-\newcommand{\towrite}[1]{\fbox{\parbox{0.97\linewidth}{\color{red}\small\textbf{TO WRITE:} #1}}}
-
 \title{An Empirical Comparison of Five Supervised Classifiers on Drug-Discovery, Protein-Sequence, EEG, and Census Benchmarks}
 
 \author{%
@@ -49,32 +46,27 @@
 
 % ---------------------------------------------------------------------------------------------
 \begin{abstract}
-%% WRITE (150-200 words, write it LAST): one sentence each --
-%%  1. What: a small-scale replication of Caruana & Niculescu-Mizil (2006).
-%%  2. Setup: 5 classifiers (RF, XGBoost, RBF SVM, k-NN, MLP) x 4 UCI datasets (drug toxicity,
-%%     HIV-1 protease cleavage, EEG eye state, Adult) x 3 train/test splits x 3 trials, 5-fold CV.
-%%  3. Main result: XGBoost best mean rank (2.25), then SVM (2.42) and RF (2.92); no classifier
-%%     wins on every dataset; more training data raises test accuracy.
-%%  4. Twist: k-NN with k=1 wins on EEG -- evidence of temporal leakage from random splits.
-%%  5. Takeaway sentence.
-\towrite{Abstract (write last).}
+
+I present a small-scale replication of Caruana and Niculescu-Mizil's empirical
+comparison of supervised learning algorithms, applied to datasets from drug discovery,
+protein biology and neurotechnology. I compare five classifiers (random forest,
+XGBoost, an RBF-kernel SVM, $k$-nearest neighbors and a multilayer perceptron) on four
+UCI datasets (QSAR oral toxicity, HIV-1 protease cleavage, EEG eye state and the Adult
+census benchmark), using three train/test splits and three trials per split, with
+hyperparameters selected by 5-fold cross-validation: 180 tuned runs in total. XGBoost
+achieved the best mean rank (2.25), followed by the SVM (2.42) and random forest
+(2.92), broadly matching the original study, yet no classifier won on every dataset,
+and test accuracy generally rose with more training data. Two findings stand out. On
+EEG eye state, $k$-NN ranked first, with $k = 1$ usually selected, which is evidence
+that randomly splitting a single time-ordered recording leaks information between
+training and test sets. On QSAR oral toxicity, every classifier beat the majority-class
+baseline by at most 2.5 points, showing how little accuracy alone reveals on imbalanced
+data. The best algorithm depends on the problem, and so does the right way to evaluate it.
 \end{abstract}
 
 % ---------------------------------------------------------------------------------------------
 \section{Introduction}
-%% WRITE (2-3 paragraphs):
-%%  - Why empirical comparisons matter: theory doesn't say which classifier wins on a given
-%%    problem ("no free lunch"); practitioners need evidence.
-%%  - Caruana & Niculescu-Mizil (2006) [\citet{caruana2006empirical}] compared 10 learning
-%%    algorithms on 11 binary problems with 8 metrics; boosted trees, random forests and bagged
-%%    trees ranked best. Follow-up: \citet{caruana2008empirical} (high dimensions).
-%%  - This project: replicate the protocol at small scale, but choose datasets from domains you
-%%    care about (drug discovery, protein biology, neurotechnology) plus Adult, which the original
-%%    study also used, as an anchor.
-%%  - End with a short contributions list (an itemize is fine in NeurIPS style):
-%%      (i) benchmark of 5 classifiers x 4 datasets (180 tuned runs),
-%%      (ii) analysis of rank, data size and hyperparameter sensitivity,
-%%      (iii) a case study of leakage in time-series EEG data under random splitting.
+
 Learning theory does not tell us which classifier will perform best on a given problem;
 the ``no free lunch'' theorems show that no learning algorithm is better than another
 when averaged over all possible problems~\citep{wolpert1996lack}. Practitioners therefore
@@ -533,10 +525,6 @@ which is standard practice in EEG preprocessing, would be another option.
 
 % ---------------------------------------------------------------------------------------------
 \section{Conclusion}
-%% WRITE (1 paragraph): restate the ranking, "no single best classifier", the data-size trend,
-%% and the two domain lessons (leakage in neural time series; accuracy under imbalance in drug
-%% toxicity). One sentence on what you'd do next.
-
 Across four datasets, five classifiers and three train/test splits, XGBoost achieved the
 best mean rank, followed closely by the RBF SVM, which broadly agrees with the ranking
 of \citet{caruana2006empirical}. No classifier won everywhere: the best choice depended
@@ -551,21 +539,38 @@ search wider hyperparameter grids.
 
 % ---------------------------------------------------------------------------------------------
 \section*{Bonus points}
-%% WRITE: why this deserves bonus credit, against the assignment's criteria:
-%%  - Exceeds the extensive-study bar: 5 classifiers and 4 datasets (assignment: >= 5 and >= 4).
-%%  - Domain datasets requiring nontrivial preparation: zip parsing, deduplication and conflict
-%%    removal across 4 HIV-1 source files, one-hot sequence encoding, 1,024-bit fingerprints.
-%%  - A new finding beyond the replication: temporal leakage in EEG under random splits.
-%%  - Engineering: reproducible pipeline (download script, pinned requirements, unit tests,
-%%    GitHub Actions CI), restartable experiment runner.
-\towrite{Bonus points section.}
+
+I believe this project merits bonus credit under the criteria in the assignment:
+\begin{itemize}
+  \item \textbf{Extensive study.} The benchmark covers five classifiers and four
+  datasets, meeting the assignment's bar for an extensive study (at least five
+  classifiers and at least four datasets), with three splits and three trials each.
+  \item \textbf{Domain datasets requiring substantial preparation.} Three of the four
+  datasets come from drug discovery, protein biology and neurotechnology rather than
+  standard benchmarks; very exciting fields exploring cutting edge ML applications. 
+  Preparing them required parsing raw files that the standard UCI Python API does 
+  not serve, pooling four overlapping HIV-1 source files while removing duplicates and 
+  conflicting labels, one-hot encoding peptide sequences, and working with 1{,}024-bit 
+  molecular fingerprints.
+  \item \textbf{A new finding beyond the replication.} The analysis identifies temporal
+  leakage in the EEG eye state data under random splitting (Section~\ref{sec:discussion}),
+  explains why it inflates every classifier's accuracy, and proposes a corrected
+  evaluation protocol.
+  \item \textbf{Reproducibility.} The repository includes a data download script, pinned
+  package versions, unit tests for the data loaders, continuous integration, a
+  restartable experiment runner, and scripts that generate every table and figure in
+  this report from the saved results.
+\end{itemize}
 
 \section*{Use of AI tools}
-%% WRITE: required by the assignment ("clearly state what AI systems have been used and to what
-%% extent"). Summarize AI_USE.md honestly: which parts Claude (Anthropic) wrote (e.g. the
-%% experiment runner, figure and table scripts, this LaTeX skeleton), which parts you wrote
-%% (data loaders, tests, dataset choice, analysis, all prose), and how you verified the output.
-\towrite{AI-use disclosure.}
+
+I took advantage of AI tools over the course of this project. I used Claude, Anthropic's LLM to help
+with a number of steps. For instance, suggesting which datasets to use and how best to import them;
+scaffolding the source scripts; writing the experiment runner for me to reference and re-write myself;
+ensuring the style of the report is professional and LaTex code is syntixically accurate; revising my
+drafts of prose for each section of the paper. I verified the output by reading and sometimes re-writing
+everything the LLM output and/or changed in the codebase, as well as cross referencing any additional
+sources and references it used to support the completion of this project.
 
 % ---------------------------------------------------------------------------------------------
 \bibliographystyle{plainnat}

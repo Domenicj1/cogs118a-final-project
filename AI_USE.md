@@ -3,7 +3,7 @@
 The COGS 118A final project guidelines allow AI coding assistants for the implementation, provided the report states which AI systems were used and to what extent. This file is the running record behind the report's **Use of AI tools** section.
 
 - **AI system:** Claude (Anthropic), used through the Claude app as a pair-programming and writing-review partner.
-- **How I worked with it:** I set up the repository and environment myself, wrote the code from skeletons, ran every script on my own machine, and reviewed and altered each AI-written file and edit before committing it. Claude scaffolded the experiment and reporting scripts, reviewed my code for bugs, and edited my report drafts for LaTex syntaxical accuracy and academic register.
+- **How I worked with it:** I set up the repository and environment myself, wrote the code from skeletons, ran every script on my own machine, and reviewed and altered each AI-written file and edit before committing it. Claude wrote the experiment and reporting scripts, reviewed my code for bugs, and revised my report drafts for technical accuracy, LaTeX and academic register.
 
 ## Summary by component
 
@@ -14,12 +14,11 @@ The COGS 118A final project guidelines allow AI coding assistants for the implem
 | `src/download_data.py` | Me, from Claude's skeleton | I found the UCI dataset IDs and handled the Adult label clean-up. Claude suggested downloading the two datasets `ucimlrepo` does not serve as zip files |
 | `src/datasets.py` (loaders) | Me, from Claude's skeleton | Claude wrote the QSAR loader as the example and reviewed my draft; I fixed the bugs it found (path, label alignment, sampling with replacement, one-hot order) |
 | `tests/test_datasets.py` | Claude's design, added and run by me | Checks the loader contract for every dataset |
-| `pyproject.toml` (ruff, pytest) and `.github/workflows/ci.yml` | set up by me | I created the files, pushed them, and fixed the path bug in `download_data.py` |
-| `src/experiment.py` (CV grid-search runner, hyperparameter grids) | Me and Claude | I reviewed Claude's plan and implemented it line by line myself before committing; constantly referencing the Python docs myself |
+| `pyproject.toml` (ruff, pytest) and `.github/workflows/ci.yml` | Claude's configuration, set up by me | I created the files, pushed them, and fixed the path bug in `download_data.py` |
+| `src/experiment.py` (CV grid-search runner, hyperparameter grids) | Me, from Claude's skeleton | I reviewed it line by line against the Python and scikit-learn docs before committing, and ran it |
 | Full benchmark run (180 tuned runs) | Me | Run on my laptop; results in `results/` |
 | `src/make_figures.py`, `src/make_tables.py` | Claude | Generate every figure and table in the report from `results/` |
-| `report/main.tex` skeleton, tables, captions, `references.bib` | Claude | Section structure and per-section notes; I am checking each reference against its source |
-| Report prose | Me, with Claude's edits | See the log below for which sections Claude edited or wrote |
+| `report/main.tex` skeleton, tables, captions, `references.bib` | Claude | Section structure and per-section notes. Claude added two references (Rögnvaldsson & You 2004; Wolpert 1996) after checking their details; I am checking each reference against its source |; see the log below |
 
 ## Session log
 
@@ -32,17 +31,20 @@ The COGS 118A final project guidelines allow AI coding assistants for the implem
 
 ### 2026-12-11: loaders, tests, CI and experiments
 - I wrote `datasets.py` from Claude's skeleton. Claude reviewed it and found six bugs, which I fixed.
-- I suggested `tests/test_datasets.py`, the ruff and pytest configuration, and the GitHub Actions workflow. I added them, ran them, and fixed a path bug in `download_data.py`.
-- Claude drafted `experiment.py`; I reviewed and implemented it and ran the full benchmark on my computer.
+- Claude wrote `tests/test_datasets.py` and the ruff, pytest and GitHub Actions configuration. I added them, ran them, debugged running pytest from the wrong folder, and fixed a path bug in `download_data.py`.
+- Claude wrote `experiment.py`; I reviewed it line by line and ran the full benchmark on my computer (1 h 6 min).
 - Claude wrote `make_figures.py` and `make_tables.py`.
 
 ### 2026-12-12: report
 - Claude created the NeurIPS LaTeX skeleton: section structure, notes listing what each section should cover, the dataset and hyperparameter tables, figure and table captions, and `references.bib`.
-- **§3.1 Classifiers:** I drafted the random forest, XGBoost, SVM, k-NN, MLP and feature-scaling paragraphs. Claude edited them, with my approval, to help catch small technical errors.
-- **§5.3 Limitations, "Outliers and feature scaling":** written by Claude from its analysis of the EEG data (3 outlier samples; channel AF4's standard deviation is about 7,100 vs. an interquartile range of about 31).
+- **How the report was written:** for every section I wrote a rough draft. Claude then revised it in the file, with my approval: it fixed technical errors and LaTeX, and rewrote much of the wording into academic register while keeping my content and structure. I reviewed each revision with `git diff`, made my own changes, rebuilt the PDF and committed.
+- **Sections drafted by me and revised by Claude:** abstract, §1 Introduction, §2 Data, §3.1 Classifiers, §3.2 Protocol, §4 Results, §5.1 EEG leakage, §5.2 class imbalance, the limitations list, §6 Conclusion and Bonus points.
+- **Errors Claude caught in my drafts and checked against `results/`:** `max_features` is a fraction of the features, not of tree depth; early stopping was fixed, not tuned; the SVM's gain on EEG was 1.1 points, not 12; k-NN's perfect training accuracy came mostly from distance weighting, not k = 1; the MLP on Adult never fit its training data closely; my conclusion overclaimed that the QSAR models miss most toxic compounds, which accuracy alone cannot show.
+- **Written by Claude:** §5.3 "Outliers and feature scaling", from its analysis of the EEG data (3 outlier samples; channel AF4's standard deviation is about 7,100 vs. an interquartile range of about 31), and the recall bound in §5.2 (an accuracy of 0.943 is compatible with recall as low as 0.30).
+- **Figures:** Claude changed `make_figures.py` to draw each figure at the printed page width (5.5 in) in a 2×2 layout, so the text is legible in the PDF.
 - The idea that random splits leak information on the time-ordered EEG data was first raised by Claude when proposing datasets; the results then supported it.
 
-<!-- Add an entry for each further report section: what I wrote, and what Claude edited or wrote. -->
+- **Use of AI tools section:** written by me, summarizing this file.
 
 ## How I verified AI-generated work
 - Ran every script locally; the loader tests pass, and CI runs lint and tests on every push.
