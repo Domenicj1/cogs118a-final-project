@@ -307,7 +307,7 @@ data-loading tests on every push to the repository.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.78\linewidth]{fig1_rank_table.png}
+  \includegraphics[width=\linewidth]{fig1_rank_table.png}
   \caption{Rank of each classifier (1 = highest test accuracy) for every dataset and split,
   in the style of \citet{caruana2006empirical}. Classifiers (columns) are sorted from left
   to right by mean rank across all 12 rows, best first.}
@@ -342,7 +342,7 @@ random forest must approximate an oblique boundary with many axis-aligned splits
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.95\linewidth]{fig2_learning_curves.png}
+  \includegraphics[width=\linewidth]{fig2_learning_curves.png}
   \caption{Test accuracy versus the fraction of data used for training (mean $\pm$ one standard
   deviation over 3 trials). The majority-class baseline is printed under each title.}
   \label{fig:learning}
@@ -447,7 +447,9 @@ examines the cause.
 %%  - Fix: time-blocked splits (train on the first part of the recording, test on the last), or
 %%    subject-wise splits when there are multiple people.
 %%  - [If you run the optional blocked-split experiment, report its numbers here.]
-\towrite{EEG leakage discussion.}
+Regarding the 'leakage' for the EEG eye state dataset: all 14,980 samples come from one continuous 117 second recording session (128 samples/second).
+Therefore neighboring samples are nearly identical and share a outcome label: the eye state changes only 23 times in the whole recording.
+A random split puts each test sample's temporal neighbors in the training set, so 1-NN can "look-up" the answer.
 
 \subsection{Accuracy under class imbalance}
 %% WRITE (1 paragraph):

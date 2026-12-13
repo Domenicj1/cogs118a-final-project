@@ -41,10 +41,13 @@ DNAMES = {
 PARTS = [0.2, 0.5, 0.8]
 PART_LABELS = ["20/80", "50/50", "80/20"]
 INK, MUTED, GRID = "#222222", "#6b6b6b", "#e6e6e6"
+# Draw every figure at the width it is printed (the NeurIPS text block is 5.5 in), so
+# that an 8 pt font in matplotlib is 8 pt in the PDF instead of being shrunk to fit.
+PAGE_W = 5.5
 
 plt.rcParams.update(
     {
-        "font.size": 9,
+        "font.size": 8,
         "axes.edgecolor": MUTED,
         "axes.labelcolor": INK,
         "axes.titleweight": "bold",
@@ -106,7 +109,7 @@ def fig_rank_heatmap(summ, order):
             for d, p in rows
         ]
     )
-    fig, ax = plt.subplots(figsize=(6.2, 6.0))
+    fig, ax = plt.subplots(figsize=(PAGE_W - 0.7, 5.0))  # tick labels add ~0.7 in
     # rank 1 = darkest blue; one hue, light -> dark (sequential)
     cmap = plt.matplotlib.colors.ListedColormap(
         ["#1757ac", "#338ced", "#84b9f3", "#b6d5f8", "#e3effc"]
@@ -134,19 +137,14 @@ def fig_rank_heatmap(summ, order):
     ax.grid(False)
     ax.tick_params(length=0)
     ax.xaxis.tick_top()
-    ax.set_title(
-        "Test accuracy and rank per dataset and train/test split\n"
-        "(mean of 3 trials; #1 = best; columns ordered by mean rank)",
-        fontsize=9,
-        pad=28,
-    )
+    # no in-figure title: the LaTeX caption describes the figure
     fig.savefig(FIGS / "fig1_rank_table.png")
     plt.close(fig)
 
 
 def fig_learning_curves(runs):
     """Test accuracy vs training fraction: does more data help?"""
-    fig, axes = plt.subplots(2, 2, figsize=(8, 6.2))
+    fig, axes = plt.subplots(2, 2, figsize=(PAGE_W, 5.0))
     for ax, d in zip(axes.flat, DATASETS, strict=True):
         sub = runs[runs.dataset == d]
         for c in CLASSIFIERS:
@@ -185,9 +183,9 @@ def fig_learning_curves(runs):
 
 def fig_train_vs_test(summ):
     """Train vs test accuracy at the 80/20 split: how much each model overfits."""
-    fig, axes = plt.subplots(1, 4, figsize=(10, 3.0), sharey=False)
+    fig, axes = plt.subplots(2, 2, figsize=(PAGE_W, 4.4))
     s80 = summ[summ.train_frac == 0.8]
-    for ax, d in zip(axes, DATASETS, strict=True):
+    for i, (ax, d) in enumerate(zip(axes.flat, DATASETS, strict=True)):
         sub = s80[s80.dataset == d].set_index("classifier").reindex(CLASSIFIERS)
         y = np.arange(len(CLASSIFIERS))
         ax.hlines(y, sub.test_acc_mean, sub.train_acc_mean, color=GRID, linewidth=3)
@@ -203,11 +201,10 @@ def fig_train_vs_test(summ):
             label="Test",
             zorder=4,
         )
-        ax.set_yticks(y, [NAMES[c] for c in CLASSIFIERS] if d == "adult" else [])
+        ax.set_yticks(y, [NAMES[c] for c in CLASSIFIERS] if i % 2 == 0 else [])
         ax.invert_yaxis()
         ax.set_title(DNAMES[d].split(" (")[0], loc="left")
         ax.set_xlabel("Accuracy")
-    fig.suptitle("Train (gray) vs test (color) accuracy, 80/20 split", y=1.04)
     fig.tight_layout()
     fig.savefig(FIGS / "fig3_train_vs_test.png")
     plt.close(fig)
@@ -230,8 +227,8 @@ def fig_svm_heatmaps():
     """SVM validation accuracy over the C x gamma grid (80/20 split, 3-trial mean)."""
     gammas = ["0.001", "0.01", "0.1", "scale"]
     Cs = [0.1, 1, 10, 100]
-    fig, axes = plt.subplots(1, 4, figsize=(11, 2.9))
-    for ax, d in zip(axes, DATASETS, strict=True):
+    fig, axes = plt.subplots(2, 2, figsize=(PAGE_W, 5.0))
+    for i, (ax, d) in enumerate(zip(axes.flat, DATASETS, strict=True)):
         cv = load_cv(d, "svm")
         cv["g"] = cv["param_clf__gamma"].astype(str)
         grid = cv.pivot_table(
@@ -250,19 +247,16 @@ def fig_svm_heatmaps():
                     f"{v:.3f}" + ("*" if (i, j) == (bi, bj) else ""),
                     ha="center",
                     va="center",
-                    fontsize=7,
+                    fontsize=7.5,
                     color="white" if v > lo + 0.55 * (hi - lo) else INK,
                 )
         ax.set_xticks(range(len(gammas)), gammas)
         ax.set_yticks(range(len(Cs)), [str(c) for c in Cs])
         ax.set_xlabel("gamma")
-        ax.set_ylabel("C" if d == "adult" else "")
+        ax.set_ylabel("C" if i % 2 == 0 else "")
         ax.set_title(DNAMES[d].split(" (")[0], loc="left")
         ax.grid(False)
         fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
-    fig.suptitle(
-        "SVM (RBF): mean 5-fold validation accuracy per (C, gamma); * = best", y=1.05
-    )
     fig.tight_layout()
     fig.savefig(FIGS / "fig4_svm_heatmaps.png")
     plt.close(fig)
@@ -270,8 +264,8 @@ def fig_svm_heatmaps():
 
 def fig_knn_curves():
     """k-NN train vs validation accuracy as k grows (uniform weights, 80/20)."""
-    fig, axes = plt.subplots(1, 4, figsize=(11, 2.8))
-    for ax, d in zip(axes, DATASETS, strict=True):
+    fig, axes = plt.subplots(2, 2, figsize=(PAGE_W, 4.4))
+    for i, (ax, d) in enumerate(zip(axes.flat, DATASETS, strict=True)):
         cv = load_cv(d, "knn")
         cv = cv[cv.param_clf__weights == "uniform"].sort_values(
             "param_clf__n_neighbors"
@@ -299,12 +293,9 @@ def fig_knn_curves():
         ax.set_xticks([1, 3, 9, 25, 51], ["1", "3", "9", "25", "51"])
         ax.set_xlabel("k (neighbors, log scale)")
         ax.set_title(DNAMES[d].split(" (")[0], loc="left")
-    axes[0].set_ylabel("Accuracy")
-    axes[0].legend(fontsize=7.5)
-    fig.suptitle(
-        "k-NN: train vs validation accuracy as k grows (uniform weights, 80/20 split)",
-        y=1.05,
-    )
+        if i % 2 == 0:
+            ax.set_ylabel("Accuracy")
+    axes.flat[0].legend(fontsize=7.5)
     fig.tight_layout()
     fig.savefig(FIGS / "fig5_knn_curves.png")
     plt.close(fig)
